@@ -585,8 +585,9 @@ func targetHealthWarningText(ev traffic.TargetHealthEvent) string {
 
 func oneLineBounded(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > max {
-		s = s[:max]
+	runes := []rune(s)
+	if len(runes) > max {
+		return string(runes[:max])
 	}
 	return s
 }

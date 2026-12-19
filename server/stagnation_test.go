@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/traffic"
@@ -309,4 +310,14 @@ func TestSteerWorkDoesNotCancelWritebackAndTargetHealthEvictsStagnation(t *testi
 		t.Fatalf("target-health warning evicted by full stagnation queue: blocked=%v msg=%q", blocked, msg)
 	}
 	e.detachWork(42)
+}
+
+func TestOneLineBoundedPreservesUTF8Runes(t *testing.T) {
+	got := oneLineBounded("/api/中文   路径/αβγδ", 8)
+	if !utf8.ValidString(got) {
+		t.Fatalf("oneLineBounded returned invalid UTF-8: %q", got)
+	}
+	if want := "/api/中文 "; got != want {
+		t.Fatalf("oneLineBounded = %q, want %q", got, want)
+	}
 }
