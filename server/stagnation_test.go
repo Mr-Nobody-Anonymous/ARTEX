@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/traffic"
 )
@@ -77,5 +78,15 @@ func TestStagnationObserverWarnsAtTierAndHonorsOracleChange(t *testing.T) {
 	l.wait()
 	if msg, ok := e.drainWarn(42); ok {
 		t.Fatalf("changing 200 values raised a warning: %q", msg)
+	}
+}
+
+func TestOneLineBoundedPreservesUTF8Runes(t *testing.T) {
+	got := oneLineBounded("/api/中文   路径/αβγδ", 8)
+	if !utf8.ValidString(got) {
+		t.Fatalf("oneLineBounded returned invalid UTF-8: %q", got)
+	}
+	if want := "/api/中文 "; got != want {
+		t.Fatalf("oneLineBounded = %q, want %q", got, want)
 	}
 }
