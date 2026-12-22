@@ -89,7 +89,9 @@ func (t *Traffic) RecordWireExchange(w WireExchange) (string, error) {
 	}
 	wireErr := strings.TrimSpace(w.Error)
 	if len(wireErr) > 1024 {
-		wireErr = wireErr[:1024]
+		if runes := []rune(wireErr); len(runes) > 1024 {
+			wireErr = string(runes[:1024])
+		}
 	}
 	storedTaskID := taskID
 	if incomplete != 0 {

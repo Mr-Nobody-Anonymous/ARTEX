@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestRecordWireExchangeStoresRawExchangeAndObserver(t *testing.T) {
@@ -238,5 +239,27 @@ func TestRecordWireExchangeDechunksBeforeDecodingAndObserver(t *testing.T) {
 	_, rawResp, err := tr.Get(id)
 	if err != nil || !strings.Contains(rawResp, fmt.Sprintf("%x\r\n", gz.Len())) {
 		t.Fatalf("raw exchange did not preserve chunk framing: %q err=%v", rawResp, err)
+	}
+}
+
+func TestRecordWireExchangeTruncatesErrorByRunes(t *testing.T) {
+	tr, _ := openTraffic(t)
+	id, err := tr.RecordWireExchange(WireExchange{
+		TaskID:       "9",
+		Method:       "GET",
+		URL:          "http://app.example/err",
+		RequestHead:  []byte("GET /err HTTP/1.1\r\nHost: app.example\r\n\r\n"),
+		ResponseHead: []byte("HTTP/1.1 502 Bad Gateway\r\n\r\n"),
+		Error:        strings.Repeat("错", 1100),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	if err := tr.db.QueryRow(`SELECT wire_error FROM exchanges WHERE id=?`, id).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if !utf8.ValidString(got) || utf8.RuneCountInString(got) != 1024 {
+		t.Fatalf("wire_error valid=%v runes=%d, want valid=true runes=1024", utf8.ValidString(got), utf8.RuneCountInString(got))
 	}
 }
