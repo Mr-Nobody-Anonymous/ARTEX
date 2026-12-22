@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestDiffBlindBooleanOracleDetectsTrueFalseSplit(t *testing.T) {
@@ -339,5 +340,24 @@ func TestBlindDiffToolContract(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("traffic_blind_diff missing from Traffic.Tools()")
+	}
+}
+
+func TestBlindDiffHelpersPreserveUTF8Runes(t *testing.T) {
+	prefix := strings.Repeat("中", 20)
+	canary := "artex7"
+	suffix := strings.Repeat("α", 25)
+	body := prefix + canary + suffix
+	pos := strings.Index(body, canary)
+	snip := clipSnippet(body, pos, len(canary))
+	if !utf8.ValidString(snip) || !strings.Contains(snip, canary) {
+		t.Fatalf("clipSnippet returned invalid or truncated canary: %q valid=%v", snip, utf8.ValidString(snip))
+	}
+
+	toks := bodyTokenSet(strings.Repeat("键", 70))
+	for tok := range toks {
+		if !utf8.ValidString(tok) || utf8.RuneCountInString(tok) != 64 {
+			t.Fatalf("bodyTokenSet produced invalid token: %q valid=%v runes=%d", tok, utf8.ValidString(tok), utf8.RuneCountInString(tok))
+		}
 	}
 }

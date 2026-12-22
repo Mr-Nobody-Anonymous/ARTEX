@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
@@ -301,7 +302,9 @@ func bodyTokenSet(s string) map[string]struct{} {
 	for i := range lim {
 		tok := fields[i]
 		if len(tok) > 64 {
-			tok = tok[:64]
+			if runes := []rune(tok); len(runes) > 64 {
+				tok = string(runes[:64])
+			}
 		}
 		set[tok] = struct{}{}
 	}
@@ -615,6 +618,12 @@ func classifyReflectionContext(body string, pos int, isJSON bool, scriptSpans []
 func clipSnippet(s string, pos, n int) string {
 	start := max(0, pos-32)
 	end := min(len(s), pos+max(n, 0)+32)
+	for start > 0 && start < len(s) && !utf8.RuneStart(s[start]) {
+		start--
+	}
+	for end < len(s) && !utf8.RuneStart(s[end]) {
+		end++
+	}
 	snip := strings.ReplaceAll(s[start:end], "\r", " ")
 	snip = strings.ReplaceAll(snip, "\n", " ")
 	return strings.TrimSpace(snip)
