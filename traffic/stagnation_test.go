@@ -3,6 +3,7 @@ package traffic
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func stagnationSample(status int, skeleton, body, exchange string) StagnationSample {
@@ -290,5 +291,17 @@ func TestStagnationDoesNotBlockChanging4xxOr5xxErrorOracles(t *testing.T) {
 		if !warned {
 			t.Fatalf("status %d identical error bodies did not trigger stagnation", status)
 		}
+	}
+}
+
+func TestStagnationDisplayKeyAndAddChangedPreserveUTF8Runes(t *testing.T) {
+	key := displayKey(strings.Repeat("中", 70))
+	if !utf8.ValidString(key) || utf8.RuneCountInString(key) != 64 {
+		t.Fatalf("displayKey returned valid=%v runes=%d", utf8.ValidString(key), utf8.RuneCountInString(key))
+	}
+	var out []string
+	addChanged(&out, strings.Repeat("α", 180))
+	if len(out) != 1 || !utf8.ValidString(out[0]) || utf8.RuneCountInString(out[0]) != 160 {
+		t.Fatalf("addChanged returned %q valid=%v runes=%d", out[0], utf8.ValidString(out[0]), utf8.RuneCountInString(out[0]))
 	}
 }

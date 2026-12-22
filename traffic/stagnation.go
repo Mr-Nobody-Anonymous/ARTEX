@@ -424,8 +424,9 @@ func jsonValueDiff(prev, curr []byte) ([]string, bool, bool) {
 
 func displayKey(k string) string {
 	k = strings.ToValidUTF8(k, "?")
-	if len(k) > 64 {
-		k = k[:64]
+	runes := []rune(k)
+	if len(runes) > 64 {
+		return string(runes[:64])
 	}
 	return k
 }
@@ -435,8 +436,9 @@ func addChanged(out *[]string, field string) {
 		return
 	}
 	field = strings.ToValidUTF8(field, "?")
-	if len(field) > 160 {
-		field = field[:160]
+	runes := []rune(field)
+	if len(runes) > 160 {
+		field = string(runes[:160])
 	}
 	for _, existing := range *out {
 		if existing == field {
